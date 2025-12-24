@@ -10,6 +10,44 @@ This specific module covers **Week 2 – Python Operational Foundations (Day 1)*
 
 ## Week 2 – Python Ops (Day 1)
 
+-----------------
+
+## Day 1 – Python Operational Foundations
+
+Established a production-minded Python skeleton designed for DevOps and AIOps workflows.
+
+This stage focused on building a solid operational baseline, including:
+- Command-line interface (CLI) for configurable execution
+- Structured logging instead of ad-hoc prints
+- Meaningful exit codes for CI/CD and automation systems
+- Safe exception handling for production reliability
+
+This foundation ensures the codebase can be safely extended with observability,
+anomaly detection, and AI-driven automation without refactoring core structure.
+
+## Day 2 – Prometheus Integration
+
+Added a production-grade Prometheus client implemented in Python.
+
+The client uses the `query_range` API to retrieve time-series metrics and includes:
+- Safe HTTP handling with timeouts and retries
+- Validation of Prometheus API responses
+- Resilient error handling for production scenarios
+
+This component serves as the data ingestion layer for the AIOps pipeline and enables
+reliable metric collection for further analysis such as normalization, anomaly detection,
+and AI-driven incident investigation.
+
+## Day 3 – PromQL & Time Series Normalization
+
+Added production-grade PromQL queries (CPU, memory, network) and a normalization layer
+that converts Prometheus results into clean time series with statistical summaries
+(latest, min, max, avg).
+
+This stage prepares the data for anomaly detection and AI-based analysis.
+
+-----------------------------------
+
 ### Goal
 Build a **production-ready Python script skeleton** that follows real DevOps/SRE operational standards:
 
