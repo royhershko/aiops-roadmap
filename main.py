@@ -1,6 +1,9 @@
 import argparse
 import logging
 import sys
+from time import time
+
+from src.prom_client import PrometheusClient
 
 EXIT_OK = 0
 EXIT_ANOMALY = 2
@@ -16,11 +19,11 @@ def setup_logging():
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="AIOps Metrics Analyzer - Week 2 Day 1"
+        description="AIOps Metrics Analyzer - Week 2 Day 2 (Prometheus client)"
     )
-    parser.add_argument("--service", required=True, help="Service name")
-    parser.add_argument("--from-minutes", type=int, default=30, help="Lookback window")
-    parser.add_argument("--prom-url", required=True, help="Prometheus base URL")
+    parser.add_argument("--service", required=True, help="Service name (logical, for later use)")
+    parser.add_argument("--from-minutes", type=int, default=30, help="Lookback window in minutes")
+    parser.add_argument("--prom-url", required=True, help="Prometheus base URL (e.g., http://localhost:9090)")
     return parser.parse_args()
 
 
@@ -36,8 +39,34 @@ def main():
         args.prom_url,
     )
 
-    # TODO: fetch metrics (Day 2)
-    # TODO: analyze (Day 3+)
-    # TODO: report (Day 5)
+    # ---- Day 2: Fetch time-series from Prometheus using query_range ----
+    now = int(time())
+    start = now - (args.from_minutes * 60)
 
-    logging.info("Completed (Day 1 skeleton)")
+    client = PrometheusClient(args.prom_url)
+
+    # Simple query that should exist when node-exporter is running:
+    promql = "rate(node_cpu_seconds_total[1m])"
+
+    results = client.query_range(
+        promql=promql,
+        start=start,
+        end=now,
+        step=30,
+    )
+
+    logging.info("PromQL=%s", promql)
+    logging.info("Fetched %d time series from Prometheus", len(results))
+    # ---------------------------------------------------------------
+
+    logging.info("Completed (Day 2 fetch test)")
+    return EXIT_OK
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception:
+        logging.exception("Fatal error")
+        sys.exit(EXIT_ERROR)
+
