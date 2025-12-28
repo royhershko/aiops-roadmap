@@ -1,140 +1,179 @@
+
 # AIOps Roadmap – Python Operational Foundations
 
 ## Overview
-This repository documents my hands-on learning path toward **AIOps / AI-assisted DevOps**.  
-The focus is on building **production-minded automation tools**, not demos or notebooks.
+This repository contains a hands-on AIOps project focused on building
+**production-ready Python tooling for DevOps / SRE environments**.
 
-This specific module covers **Week 2 – Python Operational Foundations (Day 1)** and serves as the base for future AIOps capabilities such as anomaly detection, root-cause analysis, and AI-driven incident handling.
+The project is built incrementally and mirrors real-world operational systems:
+metrics ingestion → normalization → anomaly detection → automation readiness.
 
----
-
-## Week 2 – Python Ops (Day 1)
-
------------------
-
-## Day 1 – Python Operational Foundations
-
-Established a production-minded Python skeleton designed for DevOps and AIOps workflows.
-
-This stage focused on building a solid operational baseline, including:
-- Command-line interface (CLI) for configurable execution
-- Structured logging instead of ad-hoc prints
-- Meaningful exit codes for CI/CD and automation systems
-- Safe exception handling for production reliability
-
-This foundation ensures the codebase can be safely extended with observability,
-anomaly detection, and AI-driven automation without refactoring core structure.
-
-## Day 2 – Prometheus Integration
-
-Added a production-grade Prometheus client implemented in Python.
-
-The client uses the `query_range` API to retrieve time-series metrics and includes:
-- Safe HTTP handling with timeouts and retries
-- Validation of Prometheus API responses
-- Resilient error handling for production scenarios
-
-This component serves as the data ingestion layer for the AIOps pipeline and enables
-reliable metric collection for further analysis such as normalization, anomaly detection,
-and AI-driven incident investigation.
-
-## Day 3 – PromQL & Time Series Normalization
-
-Added production-grade PromQL queries (CPU, memory, network) and a normalization layer
-that converts Prometheus results into clean time series with statistical summaries
-(latest, min, max, avg).
-
-This stage prepares the data for anomaly detection and AI-based analysis.
-
------------------------------------
-
-### Goal
-Build a **production-ready Python script skeleton** that follows real DevOps/SRE operational standards:
-
-- Clear CLI interface
-- Structured logging (no `print`)
-- Meaningful exit codes
-- Safe failure handling
-- Ready to be consumed by CI/CD or AI agents
-
-This script will later evolve into an **AIOps analysis engine**.
+This is **not** a demo or notebook-based project.
+It is designed to behave like a real operational component.
 
 ---
 
-## Project Structure
+## 🎯 Project Goal
+Build a **production-grade AIOps analysis engine** that can be safely executed by:
+- Engineers
+- CI/CD pipelines
+- Automation systems
+- Future AI agents
 
-week2-python-ops/
-├── main.py
-├── requirements.txt
-├── .gitignore
-├── README.md
-└── src/
-
-
----
-
-## Script Capabilities (Current Stage)
-✔ Command-line arguments  
-✔ Structured logging  
-✔ Exit codes for automation systems  
-✔ Safe exception handling  
-
-Planned additions in upcoming days:
-- Prometheus API client
-- Metrics validation
-- Anomaly detection
-- JSON & Markdown reports
-- AI-assisted analysis
+Core design principles:
+- Explicit dependencies
+- Fail-fast behavior
+- Deterministic outputs
+- Explainable decisions (no black-box ML)
 
 ---
 
-## How to Run
+## 🧠 How the System Works (Execution Flow)
 
-### 1. Create virtual environment
+The analysis pipeline is intentionally ordered.
+Each stage **depends on the previous one**.
+
+1. **Operational Skeleton**
+   - CLI arguments
+   - Structured logging
+   - Exit codes
+   - Safe exception handling
+
+2. **Metrics Ingestion**
+   - Connect to Prometheus
+   - Fetch time-series data via `query_range`
+   - Validate API responses
+
+3. **Time Series Normalization**
+   - Convert raw Prometheus output to clean series
+   - Calculate statistical summaries
+
+4. **Anomaly Detection**
+   - Build dynamic baselines
+   - Detect abnormal behavior
+   - Produce an operational verdict
+
+If any stage fails, execution stops immediately.
+
+---
+
+## 🔌 External Dependencies (Must Exist Before Running)
+
+This project **requires Prometheus**.
+
+The script does **not** start Prometheus automatically.
+
+### Required
+- A running Prometheus server
+- Metrics available for the selected service (e.g. node-exporter)
+
+Default expected endpoint:
+http://localhost:9090
+
+
+If Prometheus is not reachable, the script will fail with a connection error.
+This is expected behavior and indicates a missing dependency — not a bug.
+
+---
+
+## ⚡ Quick Start (Local with Docker)
+
+To quickly start Prometheus and node-exporter locally:
+
 ```bash
-python -m venv .venv
+docker network create aiops-net 2>/dev/null || true
+
+docker run -d --name nodeexp --network aiops-net -p 9100:9100 prom/node-exporter
+
+## Create a Prometheus config file at prom/prometheus.yml:
+
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["nodeexp:9100"]
+
+
+## Start Prometheus:
+
+docker run -d --name prom --network aiops-net -p 9090:9090 \
+  -v "$PWD/prom/prometheus.yml:/etc/prometheus/prometheus.yml:ro" \
+  prom/prometheus
+
+
+## Verify
+
+curl http://localhost:9090/-/healthy
+
+## ▶ How to Run the Analysis
+
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-### 2. Execute the script
 
-python main.py \
-  --service trade-api \
+## 1. Create virtual environment
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+
+## 2. Execute
+python3 main.py \
+  --service node \
   --from-minutes 30 \
   --prom-url http://localhost:9090
 
 
-### CLI Arguments
+## Output & Exit Codes
 
-| Argument         | Description                                |
-| ---------------- | ------------------------------------------ |
-| `--service`      | Logical service name (e.g. `trade-api`)    |
-| `--from-minutes` | Lookback window for analysis (default: 30) |
-| `--prom-url`     | Base URL of Prometheus                     |
+Each metric produces:
 
+Statistical summary
 
-### Exit Codes
+Anomaly verdict
 
-| Code | Meaning                                     |
-| ---- | ------------------------------------------- |
-| `0`  | Execution successful, no anomaly detected   |
-| `2`  | Anomaly detected (reserved for next stages) |
-| `1`  | Script failure / unexpected error           |
+## Exit Codes
+Code	Meaning
+0	Execution successful, no anomaly detected
+2	Anomaly detected (automation-ready signal)
+1	Script failure or missing dependency
 
+These exit codes are designed for CI/CD and automated remediation flows.
 
+📅 Implementation Progress
+## Day 1 – Python Operational Foundations
 
-These exit codes are designed for CI/CD pipelines, automation agents, and AIOps controllers.
+CLI interface
 
-### Author
+Structured logging
 
-DevOps / SRE engineer focusing on:
+Meaningful exit codes
 
-Kubernetes & production systems
+Safe exception handling
 
-Observability & OpenTelemetry
+## Day 2 – Prometheus Integration
 
-Python automation
+Production-grade Prometheus client
 
-AI-assisted operations (AIOps)
+query_range API usage
 
-This repository is part of a long-term professional portfolio.
+Timeouts, retries, and response validation
+
+## Day 3 – Time Series Normalization
+
+PromQL for CPU, memory, network
+
+Clean time-series conversion
+
+Statistical summaries (latest, min, max, avg)
+
+## Day 4 – Anomaly Detection (Current)
+
+Dynamic baselines
+
+Z-score based anomaly detection
+
+Operational verdicts: OK / WARN / INCIDENT
